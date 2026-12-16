@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.18.0"},"description":"Bar do MELO — bar virtual 3D multiplayer no navegador, com telão, chat e reações em tempo real.","engines":{"node":">=18"},"name":"bar-do-melo","private":true,"scripts":{"start":"node server.js","test":"node test/smoke.js"},"version":"1.0.0"}
