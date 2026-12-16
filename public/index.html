@@ -70,7 +70,7 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:64px;width:min(3
 <aside id="side"><div id="chat"></div><form id="send"><input id="msg" placeholder="Diga algo…" autocomplete="off" maxlength="500"><button>Enviar</button></form></aside>
 </main>
 <footer>
-<button id="share">🖥️ Transmitir minha tela</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
+<button id="share">🖥️ Transmitir minha tela</button><button id="screenaudio" title="Capturar também o som da aba/janela compartilhada">🔇 Som da tela: desligado</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
 <span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button><button class="r" title="Aoooooooooooodeeeeeeeeee">📣</button>
 <span class="sp" id="room"></span>
 </footer>
@@ -240,22 +240,145 @@ if(!screen){tv();return}
 if(screen.kind==='youtube'){tv();tv('f');frm.src='https://www.youtube.com/embed/'+screen.videoId+'?autoplay=1'}
 else if(screen.kind==='video'){tv();tv('v');vid.src=screen.url;vid.play().catch(()=>{})}
 if(byName)say('',byName+' colocou um link no telão.',1)}
+let screenAudioOn=false;
+$('screenaudio').onclick=()=>{screenAudioOn=!screenAudioOn;const b=$('screenaudio');b.classList.toggle('on',screenAudioOn);b.textContent=screenAudioOn?'🔊 Som da tela: ligado':'🔇 Som da tela: desligado';
+if(screenAudioOn)say('','Som da tela ligado para a próxima transmissão. Para pegar só o som do jogo, compartilhe a ABA dele e marque "Compartilhar áudio da aba". Compartilhar a tela inteira pode capturar o som do sistema, incluindo o Discord.',1);
+else say('','Som da tela desligado: a próxima transmissão vai só com imagem, sem capturar o Discord nem o som do sistema.',1)};
 $('share').onclick=async()=>{
 if(localStream){stopLocalShare(true);tv();say('','Você parou de transmitir a tela.',1);return}
 if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){say('','Celulares não conseguem transmitir a tela pelo navegador. Use o link do jogo ou transmita pelo computador.',1);return}
-try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},width:{ideal:1920},height:{ideal:1080}},audio:true});s.getVideoTracks()[0].contentHint='motion';
+try{
+const opts={video:{frameRate:{ideal:60,max:60},width:{ideal:1920},height:{ideal:1080}},audio:screenAudioOn?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false};
+// systemAudio:'exclude' pede ao navegador para NÃO capturar o áudio do sistema
+// inteiro (Discord etc.); o áudio da aba compartilhada continua disponível.
+// Navegadores sem suporte ignoram a opção; se algum rejeitar, tentamos sem ela.
+if(screenAudioOn)opts.systemAudio='exclude';
+let s;
+try{s=await navigator.mediaDevices.getDisplayMedia(opts)}
+catch(e){if(screenAudioOn&&e&&(e.name==='TypeError'||e.name==='OverconstrainedError')){delete opts.systemAudio;s=await navigator.mediaDevices.getDisplayMedia(opts)}else throw e}
+s.getVideoTracks()[0].contentHint='motion';
 tv();tv('v');vid.srcObject=s;vid.muted=true;
 startLocalShare(s);
 s.getVideoTracks()[0].onended=()=>{stopLocalShare(true);tv();say('','A transmissão terminou.',1)};
-say('','Você começou a transmitir a tela para a sala.',1)}catch(e){say('','Não foi possível compartilhar a tela aqui. Tente abrir a página em uma aba própria.',1)}};
+const hasAudio=s.getAudioTracks().length>0;
+if(screenAudioOn&&!hasAudio)say('','Você ligou o som da tela, mas o navegador não capturou nenhum áudio. Para pegar só o som do jogo, compartilhe a ABA dele e marque "Compartilhar áudio da aba".',1);
+else if(screenAudioOn)say('','Você começou a transmitir a tela com som. Se compartilhou a tela inteira, o som do sistema/Discord pode ir junto; compartilhar a aba do jogo pega só o áudio dela.',1);
+else say('','Você começou a transmitir a tela para a sala (sem som). Para incluir o áudio, ligue "Som da tela" antes de transmitir.',1);
+}catch(e){say('','Não foi possível compartilhar a tela aqui. Tente abrir a página em uma aba própria.',1)}};
 $('linkbtn').onclick=()=>{const u=prompt('Cole o link do jogo (YouTube ou vídeo direto .mp4/.m3u8):');if(!u)return;const m=u.match(/(?:v=|youtu\.be\/|embed\/|live\/)([\w-]{11})/);
 if(localStream)stopLocalShare(true);
 vid.muted=false;
 const screen=m?{kind:'youtube',videoId:m[1]}:{kind:'video',url:u};
 applyScreen(screen,me.n);netSend({type:'screen',screen})};
-let ms=null,raf=0,lastSpeaking=false;
-$('mic').onclick=async()=>{const b=$('mic');if(ms){ms.getTracks().forEach(t=>t.stop());ms=null;cancelAnimationFrame(raf);b.classList.remove('on');me.rg.visible=false;if(lastSpeaking){lastSpeaking=false;netSend({type:'mic',speaking:false})}return}
-try{ms=await navigator.mediaDevices.getUserMedia({audio:true});const c=new AudioContext(),a=c.createAnalyser();c.createMediaStreamSource(ms).connect(a);const d=new Uint8Array(a.fftSize);b.classList.add('on');say('','Microfone ligado: os amigos veem o anel verde quando você fala (a voz não é transmitida nesta versão).',1);(function l(){if(!ms)return;a.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));const speaking=m>14;me.rg.visible=speaking;if(speaking!==lastSpeaking){lastSpeaking=speaking;netSend({type:'mic',speaking})}raf=requestAnimationFrame(l)})()}catch(e){ms=null;say('','Microfone indisponível ou bloqueado.',1)}};
+/* ---------- Voz (WebRTC mesh, separada do telão) ----------
+ * Cada direção tem sua própria RTCPeerConnection: voiceOut = eu envio minha
+ * voz (sou quem faz a oferta); voiceIn = eu recebo a voz do amigo (respondo).
+ * Assim, se dois ligam o microfone ao mesmo tempo, não há colisão de ofertas
+ * (glare): são conexões distintas. Quem está com o microfone desligado não
+ * cria voiceOut, mas continua recebendo voiceIn, ou seja, escuta todo mundo. */
+let ms=null,raf=0,lastSpeaking=false,micCtx=null,micStarting=false;
+const voiceOut=new Map(),voiceIn=new Map(),voiceAudio=new Map(),voiceIceQ=new Map();
+function voiceSend(to,data){netSend({type:'rtc',to,data})}
+function removeVoiceAudio(id){const a=voiceAudio.get(id);if(a){try{a.pause()}catch(e){}a.srcObject=null;a.remove();voiceAudio.delete(id)}}
+function closeVoicePc(id,dir){
+const map=dir==='out'?voiceOut:voiceIn,pc=map.get(id);
+if(pc){try{pc.close()}catch(e){}map.delete(id)}
+voiceIceQ.delete(dir+':'+id);
+if(dir==='in')removeVoiceAudio(id)}
+function closeVoicePeer(id){closeVoicePc(id,'out');closeVoicePc(id,'in')}
+function newVoicePc(id,dir){
+closeVoicePc(id,dir);
+const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+(dir==='out'?voiceOut:voiceIn).set(id,pc);
+pc.onicecandidate=e=>{if(e.candidate)voiceSend(id,{kind:'voice-ice',dir,candidate:e.candidate})};
+pc.onconnectionstatechange=()=>{
+if(pc.connectionState==='failed'){
+const p=peers.get(id);
+if(p)say('','A conexão de voz com '+p.n+' falhou (a rede de vocês pode bloquear a conexão direta). Desligar e ligar o microfone tenta de novo.',1);
+closeVoicePc(id,dir)}};
+return pc}
+async function flushVoiceIce(pc,key){
+const q=voiceIceQ.get(key)||[];voiceIceQ.delete(key);
+for(const c of q){try{await pc.addIceCandidate(c)}catch(e){}}}
+function attachVoiceAudio(id,stream){
+let a=voiceAudio.get(id);
+if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);voiceAudio.set(id,a)}
+if(a.srcObject!==stream)a.srcObject=stream;
+a.play().catch(()=>say('','O navegador bloqueou o áudio de um amigo. Clique em qualquer lugar da página para liberar o som.',1))}
+addEventListener('pointerdown',()=>{for(const a of voiceAudio.values())a.play().catch(()=>{})},true);
+async function offerVoiceTo(id){
+if(!ms)return;
+const existing=voiceOut.get(id);
+if(existing&&existing.signalingState!=='closed'&&existing.connectionState!=='failed')return;
+const pc=newVoicePc(id,'out');
+ms.getAudioTracks().forEach(t=>pc.addTrack(t,ms));
+try{const offer=await pc.createOffer();if(voiceOut.get(id)!==pc)return;
+await pc.setLocalDescription(offer);
+voiceSend(id,{kind:'voice-offer',sdp:pc.localDescription})}catch(e){closeVoicePc(id,'out')}}
+async function handleVoiceRtc(from,data){
+try{
+if(data.kind==='voice-offer'){
+const pc=newVoicePc(from,'in');
+pc.ontrack=e=>{const stream=(e.streams&&e.streams[0])?e.streams[0]:new MediaStream([e.track]);attachVoiceAudio(from,stream)};
+await pc.setRemoteDescription(data.sdp);
+await flushVoiceIce(pc,'in:'+from);
+const answer=await pc.createAnswer();
+await pc.setLocalDescription(answer);
+voiceSend(from,{kind:'voice-answer',sdp:pc.localDescription});
+}else if(data.kind==='voice-answer'){
+const pc=voiceOut.get(from);if(!pc)return;
+await pc.setRemoteDescription(data.sdp);
+await flushVoiceIce(pc,'out:'+from);
+}else if(data.kind==='voice-ice'){
+// dir é a direção de quem enviou: 'out' (ofertante) cai no meu voiceIn e vice-versa.
+const mine=data.dir==='out'?'in':'out';
+const pc=(mine==='in'?voiceIn:voiceOut).get(from),key=mine+':'+from;
+if(!pc||!pc.remoteDescription){const q=voiceIceQ.get(key)||[];q.push(data.candidate);voiceIceQ.set(key,q);return}
+await pc.addIceCandidate(data.candidate).catch(()=>{});
+}else if(data.kind==='voice-stop'){
+closeVoicePc(from,'in');
+}}catch(e){}}
+function stopVoiceOut(){
+const ids=new Set([...voiceOut.keys(),...peers.keys()]);
+for(const id of [...voiceOut.keys()])closeVoicePc(id,'out');
+for(const id of ids)voiceSend(id,{kind:'voice-stop'})}
+function micOff(announce){
+if(!ms)return;
+const stream=ms;ms=null;cancelAnimationFrame(raf);
+stopVoiceOut();
+stream.getTracks().forEach(t=>t.stop());
+if(micCtx){micCtx.close().catch(()=>{});micCtx=null}
+const b=$('mic');b.classList.remove('on');b.textContent='🎤 Microfone';
+me.rg.visible=false;
+if(lastSpeaking){lastSpeaking=false;netSend({type:'mic',speaking:false})}
+if(announce)say('','Microfone desligado. Você continua escutando quem estiver com o microfone ligado.',1)}
+$('mic').onclick=async()=>{
+const b=$('mic');
+if(ms){micOff(true);return}
+if(micStarting)return;
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){say('','Microfone não disponível aqui. Abra o Bar do MELO em um endereço seguro (https) e tente de novo.',1);return}
+micStarting=true;
+try{
+ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+}catch(e){
+ms=null;micStarting=false;
+say('',e&&e.name==='NotAllowedError'?'Permissão do microfone negada. Libere o microfone nas permissões do navegador (cadeado na barra de endereço) e clique de novo.'
+:e&&e.name==='NotFoundError'?'Nenhum microfone foi encontrado neste aparelho.'
+:'Não foi possível ligar o microfone. Verifique a permissão do navegador e tente de novo.',1);
+return}
+micStarting=false;
+b.classList.add('on');b.textContent='🎤 Microfone ligado';
+say('','Microfone ligado: os amigos da sala escutam sua voz. Clique de novo para desligar.',1);
+ms.getAudioTracks().forEach(t=>{t.onended=()=>{if(ms)micOff(true)}});
+// Anel verde de quem está falando (detecção local de volume).
+try{
+micCtx=new (window.AudioContext||window.webkitAudioContext)();
+if(micCtx.state==='suspended')micCtx.resume().catch(()=>{});
+const a=micCtx.createAnalyser();micCtx.createMediaStreamSource(ms).connect(a);
+const d=new Uint8Array(a.fftSize);
+(function l(){if(!ms)return;a.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));const speaking=m>14;me.rg.visible=speaking;if(speaking!==lastSpeaking){lastSpeaking=speaking;netSend({type:'mic',speaking})}raf=requestAnimationFrame(l)})();
+}catch(e){}
+for(const id of peers.keys())offerVoiceTo(id)};
 $('sit').onclick=()=>{if(me.seat){me.seat=null;me.tz=Math.min(me.tz,.6);$('sit').textContent='🪑 Sentar';sendMove(true)}else seatMe(nearSeat(me.g.position.x,me.g.position.z,null))};
 
 /* ---------- Multiplayer: presença, sincronização e WebRTC ---------- */
@@ -280,7 +403,7 @@ peers.set(state.id,p);roomLabel(peers.size+1);return p}
 function removePeer(id){
 const p=peers.get(id);if(!p)return;
 S.remove(p.g);const i=people.indexOf(p);if(i>=0)people.splice(i,1);
-peers.delete(id);closePc(id);roomLabel(peers.size+1)}
+peers.delete(id);closePc(id);closeVoicePeer(id);roomLabel(peers.size+1)}
 function closePc(id){const pc=pcs.get(id);if(pc){try{pc.close()}catch(e){}pcs.delete(id)}}
 function stopRemoteShare(){
 if(remoteSharerId)closePc(remoteSharerId);
@@ -311,6 +434,7 @@ localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
 try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);
 netSend({type:'rtc',to:id,data:{kind:'offer',sdp:pc.localDescription}})}catch(e){}}
 async function handleRtc(from,data){
+if(data&&typeof data.kind==='string'&&data.kind.indexOf('voice-')===0)return handleVoiceRtc(from,data);
 try{
 if(data.kind==='offer'){
 remoteSharerId=from;sharerId=from;
@@ -339,11 +463,13 @@ say('',peers.size===0?'Bem-vindo ao bar! Clique no chão para andar e num assent
 if(m.screen)applyScreen(m.screen,m.screen.byName);
 if(sharerId&&sharerId!==myId)say('','Alguém já está transmitindo a tela para a sala.',1);
 if(localStream){sharerId=myId;netSend({type:'share-start'});for(const id of peers.keys())offerTo(id)}
+if(ms){for(const id of peers.keys())offerVoiceTo(id);netSend({type:'mic',speaking:lastSpeaking})}
 sendMove(true);
 break}
 case 'peer-join':{
 const p=addPeer(m.peer);say('',p.n+' entrou na sala.',1);
 if(localStream)offerTo(m.peer.id);
+if(ms)offerVoiceTo(m.peer.id);
 break}
 case 'peer-leave':{
 const p=peers.get(m.id);if(p)say('',p.n+' saiu da sala.',1);
