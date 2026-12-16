@@ -99,12 +99,18 @@ const num = (v, min, max, fallback) => {
 };
 function cleanSeat(v) {
   if (!v || typeof v !== 'object') return null;
-  return {
+  const seat = {
     x: num(v.x, -40, 40, 0),
     z: num(v.z, -5, 10, 0),
     y: num(v.y, 0, 3, 0),
     a: num(v.a, -Math.PI * 2, Math.PI * 2, Math.PI),
   };
+  // Assento independente de tela: fileira + posição relativa (-1 a 1).
+  if (typeof v.row === 'number' && typeof v.u === 'number') {
+    seat.row = Math.max(0, Math.min(2, Math.round(v.row)));
+    seat.u = num(v.u, -1, 1, 0);
+  }
+  return seat;
 }
 function cleanScreen(v) {
   if (!v || typeof v !== 'object') return null;
