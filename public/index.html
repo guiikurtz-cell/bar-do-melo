@@ -70,7 +70,7 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:64px;width:min(3
 <aside id="side"><div id="chat"></div><form id="send"><input id="msg" placeholder="Diga algo…" autocomplete="off" maxlength="500"><button>Enviar</button></form></aside>
 </main>
 <footer>
-<button id="share">🖥️ Transmitir minha tela</button><button id="screenaudio" title="Capturar também o som da aba/janela compartilhada">🔇 Som da tela: desligado</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
+<button id="share">🖥️ Transmitir minha tela</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
 <span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button><button class="r" title="Aoooooooooooodeeeeeeeeee">📣</button>
 <span class="sp" id="room"></span>
 </footer>
@@ -240,30 +240,14 @@ if(!screen){tv();return}
 if(screen.kind==='youtube'){tv();tv('f');frm.src='https://www.youtube.com/embed/'+screen.videoId+'?autoplay=1'}
 else if(screen.kind==='video'){tv();tv('v');vid.src=screen.url;vid.play().catch(()=>{})}
 if(byName)say('',byName+' colocou um link no telão.',1)}
-let screenAudioOn=false;
-$('screenaudio').onclick=()=>{screenAudioOn=!screenAudioOn;const b=$('screenaudio');b.classList.toggle('on',screenAudioOn);b.textContent=screenAudioOn?'🔊 Som da tela: ligado':'🔇 Som da tela: desligado';
-if(screenAudioOn)say('','Som da tela ligado para a próxima transmissão. Para pegar só o som do jogo, compartilhe a ABA dele e marque "Compartilhar áudio da aba". Compartilhar a tela inteira pode capturar o som do sistema, incluindo o Discord.',1);
-else say('','Som da tela desligado: a próxima transmissão vai só com imagem, sem capturar o Discord nem o som do sistema.',1)};
 $('share').onclick=async()=>{
 if(localStream){stopLocalShare(true);tv();say('','Você parou de transmitir a tela.',1);return}
 if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){say('','Celulares não conseguem transmitir a tela pelo navegador. Use o link do jogo ou transmita pelo computador.',1);return}
-try{
-const opts={video:{frameRate:{ideal:60,max:60},width:{ideal:1920},height:{ideal:1080}},audio:screenAudioOn?{echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false};
-// systemAudio:'exclude' pede ao navegador para NÃO capturar o áudio do sistema
-// inteiro (Discord etc.); o áudio da aba compartilhada continua disponível.
-// Navegadores sem suporte ignoram a opção; se algum rejeitar, tentamos sem ela.
-if(screenAudioOn)opts.systemAudio='exclude';
-let s;
-try{s=await navigator.mediaDevices.getDisplayMedia(opts)}
-catch(e){if(screenAudioOn&&e&&(e.name==='TypeError'||e.name==='OverconstrainedError')){delete opts.systemAudio;s=await navigator.mediaDevices.getDisplayMedia(opts)}else throw e}
-s.getVideoTracks()[0].contentHint='motion';
+try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},width:{ideal:1920},height:{ideal:1080}},audio:true});s.getVideoTracks()[0].contentHint='motion';
 tv();tv('v');vid.srcObject=s;vid.muted=true;
 startLocalShare(s);
 s.getVideoTracks()[0].onended=()=>{stopLocalShare(true);tv();say('','A transmissão terminou.',1)};
-const hasAudio=s.getAudioTracks().length>0;
-if(screenAudioOn&&!hasAudio)say('','Você ligou o som da tela, mas o navegador não capturou nenhum áudio. Para pegar só o som do jogo, compartilhe a ABA dele e marque "Compartilhar áudio da aba".',1);
-else if(screenAudioOn)say('','Você começou a transmitir a tela com som. Se compartilhou a tela inteira, o som do sistema/Discord pode ir junto; compartilhar a aba do jogo pega só o áudio dela.',1);
-else say('','Você começou a transmitir a tela para a sala (sem som). Para incluir o áudio, ligue "Som da tela" antes de transmitir.',1);
+say('','Você começou a transmitir a tela para a sala.',1);
 }catch(e){say('','Não foi possível compartilhar a tela aqui. Tente abrir a página em uma aba própria.',1)}};
 $('linkbtn').onclick=()=>{const u=prompt('Cole o link do jogo (YouTube ou vídeo direto .mp4/.m3u8):');if(!u)return;const m=u.match(/(?:v=|youtu\.be\/|embed\/|live\/)([\w-]{11})/);
 if(localStream)stopLocalShare(true);
