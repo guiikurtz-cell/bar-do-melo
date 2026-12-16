@@ -243,7 +243,7 @@ if(byName)say('',byName+' colocou um link no telão.',1)}
 $('share').onclick=async()=>{
 if(localStream){stopLocalShare(true);tv();say('','Você parou de transmitir a tela.',1);return}
 if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)){say('','Celulares não conseguem transmitir a tela pelo navegador. Use o link do jogo ou transmita pelo computador.',1);return}
-try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},width:{ideal:1920},height:{ideal:1080}},audio:true});s.getVideoTracks()[0].contentHint='motion';
+try{const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:60,max:60},width:{ideal:1920,max:1920},height:{ideal:1080,max:1080}},audio:true});s.getVideoTracks()[0].contentHint='motion';
 tv();tv('v');vid.srcObject=s;vid.muted=true;
 startLocalShare(s);
 s.getVideoTracks()[0].onended=()=>{stopLocalShare(true);tv();say('','A transmissão terminou.',1)};
@@ -289,7 +289,7 @@ if(aud===undefined){say('','Opção de áudio inválida, transmissão pelo OBS c
 let s;
 try{
 s=await navigator.mediaDevices.getUserMedia({
-video:{deviceId:{exact:cam.deviceId},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60,max:60}},
+video:{deviceId:{exact:cam.deviceId},width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:60,max:60}},
 audio:aud?{deviceId:{exact:aud.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false});
 }catch(e){
 if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))say('','Permissão de câmera/microfone negada. Libere o acesso no cadeado da barra de endereço e tente de novo.',1);
@@ -454,9 +454,64 @@ for(const id of [...pcs.keys()])closePc(id);
 vid.muted=false;$('share').textContent='🖥️ Transmitir minha tela';$('obs').textContent='🎥 Transmitir pelo OBS';
 if(sharerId===myId)sharerId=null;
 if(announce)netSend({type:'share-stop'})}
+/* Qualidade da transmissão (tela e OBS): mirar Full HD 60fps de verdade.
+ * Só pedir 1920x1080/60 na captura não basta — sem teto de bitrate alto o
+ * WebRTC degrada a imagem. Aqui cada cópia enviada pode usar até 12 Mbps,
+ * com prioridade alta e preferência por manter a resolução. Como é mesh,
+ * quem transmite envia uma cópia por amigo: 3 amigos = até ~36 Mbps de
+ * upload. Se a rede não aguentar, o navegador reduz sozinho. */
+const SHARE_VIDEO_MAX_BITRATE=12000000; // 12 Mbps por amigo (1080p60)
+const SHARE_AUDIO_MAX_BITRATE=160000;   // som do jogo/tela limpo
+function preferShareCodecs(pc){
+try{
+if(!(window.RTCRtpSender&&RTCRtpSender.getCapabilities))return;
+const caps=RTCRtpSender.getCapabilities('video');
+if(!caps||!caps.codecs||!caps.codecs.length)return;
+// H264 primeiro (costuma ter aceleração de hardware, segura os 60fps),
+// depois VP9 (mais eficiente por bit) e VP8; o resto (rtx/red/ulpfec)
+// fica no fim, sem sumir da lista.
+const rank=c=>{const m=(c.mimeType||'').toLowerCase();
+if(m==='video/h264')return 0;
+if(m==='video/vp9')return 1;
+if(m==='video/vp8')return 2;
+return 3};
+const ordered=caps.codecs.map((c,i)=>[rank(c),i,c]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
+for(const tr of pc.getTransceivers()){
+if(tr.sender&&tr.sender.track&&tr.sender.track.kind==='video'&&tr.setCodecPreferences){
+try{tr.setCodecPreferences(ordered)}catch(e){}}}
+}catch(e){}}
+async function tuneShareSenders(pc){
+for(const sender of pc.getSenders()){
+if(!sender.track)continue;
+try{
+const params=sender.getParameters();
+if(!params.encodings||!params.encodings.length)params.encodings=[{}];
+const enc=params.encodings[0];
+if(sender.track.kind==='video'){
+enc.maxBitrate=SHARE_VIDEO_MAX_BITRATE;
+enc.maxFramerate=60;
+enc.scaleResolutionDownBy=1;
+}else if(sender.track.kind==='audio'){
+enc.maxBitrate=SHARE_AUDIO_MAX_BITRATE;
+}else continue;
+enc.priority='high';
+enc.networkPriority='high';
+params.degradationPreference='maintain-resolution';
+try{await sender.setParameters(params)}
+catch(e){delete params.degradationPreference;await sender.setParameters(params).catch(()=>{})}
+}catch(e){}}}
 function startLocalShare(stream){
 localStream=stream;sharerId=myId;remoteSharerId=null;
 $('share').textContent='⏹️ Parar transmissão';$('obs').textContent='⏹️ Parar transmissão';
+const vt=stream.getVideoTracks()[0];
+if(vt){
+try{vt.contentHint='motion'}catch(e){}
+try{
+const st=vt.getSettings?vt.getSettings():{};
+if(st.width&&st.height){
+const fps=st.frameRate?Math.round(st.frameRate):null;
+say('','Qualidade capturada: '+st.width+'x'+st.height+(fps?' a '+fps+' fps':'')+'.'+((st.width<1920||st.height<1080||(fps&&fps<60))?' Para Full HD 60fps, a fonte (jogo/OBS) precisa estar em 1920x1080 e 60fps.':''),1);
+}}catch(e){}}
 netSend({type:'share-start'});
 for(const id of peers.keys())offerTo(id)}
 function newPc(id){
@@ -470,7 +525,10 @@ async function offerTo(id){
 if(!localStream)return;
 const pc=newPc(id);
 localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+preferShareCodecs(pc);
+await tuneShareSenders(pc);
 try{const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+await tuneShareSenders(pc);
 netSend({type:'rtc',to:id,data:{kind:'offer',sdp:pc.localDescription}})}catch(e){}}
 async function handleRtc(from,data){
 if(data&&typeof data.kind==='string'&&data.kind.indexOf('voice-')===0)return handleVoiceRtc(from,data);
