@@ -19,9 +19,9 @@ const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 3000;
 const INDEX = path.join(__dirname, 'public', 'index.html');
-const REACTIONS = ['⚽', '🎉', '😱', '👏', '😂', '🚀', '🍺', '🎙️'];
+const REACTIONS = ['⚽', '🎉', '😱', '👏', '😂', '🚀', '🍺', '🎙️', '📣'];
 // Reações com limite de 2 por minuto por usuário (igual ao código original).
-const LIMITED = new Set(['🚀', '🍺', '🎙️']);
+const LIMITED = new Set(['🚀', '🍺', '🎙️', '📣']);
 
 /* ---------------- HTTP: só a página e um health-check ---------------- */
 const server = http.createServer((req, res) => {
