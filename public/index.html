@@ -71,7 +71,7 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:64px;width:min(3
 </main>
 <footer>
 <button id="share">🖥️ Transmitir minha tela</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
-<span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button>
+<span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button><button class="r" title="Aoooooooooooodeeeeeeeeee">📣</button>
 <span class="sp" id="room"></span>
 </footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -199,6 +199,7 @@ const LM={};
 function lim(k,nome){const a=LM[k]=LM[k]||[],n=Date.now();while(a.length&&n-a[0]>60000)a.shift();if(a.length>=2){say('',nome+' só pode ser usado 2 vezes por minuto. Libera em '+Math.ceil((60000-(n-a[0]))/1000)+'s.',1);return false}a.push(n);return true}
 function bubble(p,t){const s=new T.Sprite(new T.SpriteMaterial({map:tex((x,w,h)=>{x.font='bold 84px system-ui';x.textAlign='center';x.textBaseline='middle';x.lineWidth=12;x.strokeStyle='#000';x.strokeText(t,w/2,h/2);x.fillStyle='#ffd23a';x.fillText(t,w/2,h/2)},512,128),transparent:true,depthTest:false}));s.scale.set(5,1.25,1);s.position.set(p.g.position.x,3.1,p.g.position.z);S.add(s);floats.push({s,t:0})}
 function narr(p){bubble(p,'FEITOOOO!');try{const u=new SpeechSynthesisUtterance('Feitoooooooooooo!');u.lang='pt-BR';u.rate=.65;u.pitch=.55;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function ode(p){bubble(p,'Aoooooooooooodeeeeeeeeee!');try{const u=new SpeechSynthesisUtterance('Aoooooooooooodeeeeeeeeee!');u.lang='pt-BR';u.rate=.6;u.pitch=.6;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 const fz=$('fz'),zc=fz.getContext('2d');let zi=[],zrun=false;
 function drawBottle(x,y,s,a){zc.save();zc.translate(x,y);zc.rotate(a);const bw=s*.28,bh=s*.55;zc.fillStyle='#6b3a14';zc.fillRect(-bw/2,-bh*.2,bw,bh*.7);zc.fillRect(-bw*.17,-bh*.55,bw*.34,bh*.4);zc.fillStyle='#e8c14a';zc.fillRect(-bw*.22,-bh*.62,bw*.44,bh*.1);zc.fillStyle='#f4e8c8';zc.fillRect(-bw/2,bh*.05,bw,bh*.22);zc.restore()}
 function bottle(){const w=fz.clientWidth,h=fz.clientHeight;if(!w)return;let tx=w*(.3+Math.random()*.4),ty=h*(.25+Math.random()*.35);
@@ -215,11 +216,12 @@ else if(o.k==='f'){o.l-=dt*4;if(o.l>0){zc.fillStyle='rgba(255,255,255,'+o.l*.7+'
 else{o.vy+=h*1.6*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.l-=dt*.9;if(o.l>0){if(o.k==='s'){o.r+=o.vr*dt;zc.save();zc.translate(o.x,o.y);zc.rotate(o.r);zc.fillStyle=o.am?'rgba(200,120,30,'+Math.min(1,o.l)+')':'rgba(190,235,225,'+Math.min(1,o.l)+')';zc.beginPath();zc.moveTo(0,-o.z);zc.lineTo(o.z*.8,o.z*.7);zc.lineTo(-o.z*.8,o.z*.5);zc.fill();zc.restore()}else{zc.fillStyle='rgba(235,170,40,'+Math.min(1,o.l)+')';zc.beginPath();zc.arc(o.x,o.y,o.z,0,6.283);zc.fill()}nx.push(o)}}}
 zi=nx;if(zi.length)requestAnimationFrame(()=>ztick(now));else{zrun=false;zc.clearRect(0,0,fz.width,fz.height)}}
 // Efeito visual/sonoro de uma reação (local ou vinda de um amigo).
-function reactFx(p,e){if(e==='🍺'){bottle();return}if(e==='🎙️'){narr(p);return}if(e==='⚽'&&!(fp&&p.me))ball(p);else emoji(p,e);if(fxOn&&e==='🚀')volley(12);sfx(e)}
+function reactFx(p,e){if(e==='🍺'){bottle();return}if(e==='🎙️'){narr(p);return}if(e==='📣'){ode(p);return}if(e==='⚽'&&!(fp&&p.me))ball(p);else emoji(p,e);if(fxOn&&e==='🚀')volley(12);sfx(e)}
 // Reação minha: confere o limite, mostra aqui e avisa a sala.
 function reactMine(e){
 if(e==='🍺'&&!lim('b','Jogar garrafa'))return;
 if(e==='🎙️'&&!lim('n','A narração'))return;
+if(e==='📣'&&!lim('o','O Aoooooooooooodeeeeeeeeee'))return;
 if(e==='🚀'&&!rocketOk())return;
 reactFx(me,e);netSend({type:'react',emoji:e})}
 /* ---------- Chat, telão, áudio ---------- */
