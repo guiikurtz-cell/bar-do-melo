@@ -15,6 +15,17 @@ todo mundo se vê na arquibancada, anda, senta, conversa no chat, reage
 - **Transmissão de tela:** quem clica em **🖥️ Transmitir minha tela**
   mostra a tela no telão de todo mundo, via WebRTC direto entre os
   navegadores (o servidor só apresenta as pessoas umas às outras).
+- **Qualidade Full HD 60fps:** a transmissão (tela e OBS) mira
+  **1920×1080 a 60fps**, com teto de **12 Mbps por amigo** e
+  preferência por manter a resolução. Para chegar lá, a **fonte**
+  precisa estar nessa qualidade: jogo/monitor em 1920×1080 60fps e,
+  no OBS, **Configurações → Vídeo** com resolução de base e de saída
+  em 1920×1080 e FPS em 60. Ao começar a transmitir, o chat mostra a
+  resolução/fps realmente capturados. A rede manda no resultado final:
+  quem transmite envia uma cópia para cada amigo (3 amigos ≈ até
+  36 Mbps de upload), e se a conexão de quem transmite ou de quem
+  assiste não aguentar, o navegador reduz a qualidade sozinho para a
+  imagem não travar.
 - **Sem contas, sem login, sem banco de dados.** Tudo vive na memória do
   servidor enquanto ele estiver no ar.
 
