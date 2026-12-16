@@ -25,11 +25,11 @@ todo mundo se vê na arquibancada, anda, senta, conversa no chat, reage
   cancelamento de eco e redução de ruído. Quem está com o microfone
   desligado continua escutando quem ligou. O anel verde no boneco mostra
   quem está falando.
-- **Som da tela:** por padrão a transmissão de tela vai **sem som** (para
-  não capturar o Discord nem o som do sistema sem querer). Ligando o
-  botão **🔊 Som da tela** antes de transmitir, o navegador tenta pegar
-  só o áudio da aba/janela compartilhada — para o som do jogo, compartilhe
-  a **aba** dele e marque "Compartilhar áudio da aba".
+- **Som da transmissão de tela:** é limitação do navegador — aba do
+  navegador dá para compartilhar só com o áudio dela; janela de programa
+  geralmente vai sem som; tela inteira leva o som do sistema inteiro,
+  incluindo o Discord. Para isolar o som do jogo, use a opção do OBS
+  abaixo.
 - **Transmissão de tela (WebRTC sem TURN):** a conexão é direta entre os
   navegadores, usando só um servidor STUN público do Google. Na maioria
   das redes de casa funciona; em algumas redes (NAT simétrico, Wi-Fi de
@@ -49,6 +49,36 @@ todo mundo se vê na arquibancada, anda, senta, conversa no chat, reage
 - **YouTube no telão:** o navegador pode bloquear o som automático do
   vídeo até a pessoa clicar em algo na página; se acontecer, é só dar
   play no telão.
+
+## Transmitir pelo OBS (som só do jogo, sem Discord)
+
+O botão **🎥 Transmitir pelo OBS** captura a **câmera virtual do OBS** e
+uma entrada de áudio que você escolher, e joga os dois no telão da sala.
+É o caminho para mostrar um jogo (programa fora do navegador) com o som
+só dele. A configuração é na **sua máquina**, uma vez só:
+
+1. No OBS, monte a cena do jogo:
+   - Fonte **Captura de Janela** (ou Captura de Jogo) com a janela do jogo.
+   - Fonte **Captura de Áudio do Aplicativo** (Windows) escolhendo o
+     **jogo**. Como a captura é por aplicativo, o **Discord fica de fora**.
+2. Clique em **Iniciar Câmera Virtual** no OBS. Isso cria a câmera
+   "OBS Virtual Camera", que o Bar do Melo encontra sozinho.
+3. Para o **áudio** chegar ao navegador, instale um cabo virtual
+   gratuito, como o **VB-CABLE**. No OBS, em
+   **Configurações → Áudio → Dispositivo de Monitoração**, escolha
+   **CABLE Input**; na fonte de áudio do jogo (engrenagem → Propriedades
+   avançadas de áudio), deixe a monitoração em **"Monitorar e enviar"**.
+   Assim o som do jogo sai pelo cabo e aparece no navegador como uma
+   entrada chamada **CABLE Output** — é ela que o Bar do Melo escolhe
+   automaticamente (se não encontrar, ele mostra a lista para você
+   escolher, incluindo a opção de transmitir sem áudio).
+4. No Bar do Melo, clique em **🎥 Transmitir pelo OBS** e permita o
+   acesso à câmera/microfone quando o navegador pedir. O chat confirma
+   qual câmera e qual áudio foram usados. Para parar, clique de novo no
+   mesmo botão (ou no de transmitir a tela).
+
+Sem o cabo virtual, a imagem do OBS transmite normalmente, mas sem o som
+do jogo — a câmera virtual do OBS só carrega vídeo.
 
 ## Como colocar online de graça (Render)
 
