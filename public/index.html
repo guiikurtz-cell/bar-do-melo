@@ -39,20 +39,65 @@ header h1{font-size:16px}
 main{padding:6px;gap:6px}
 #col{gap:4px}
 }
-@media(max-width:760px),(max-height:560px){
-html,body{height:auto;min-height:100%}
-body{min-height:100dvh;height:auto;overflow:visible}
-main{flex:none;flex-direction:column}
-#col{flex:none}
-#tvw{flex:none}
-#tv{height:auto;width:min(100%,calc(48dvh*1.7778))}
-#room3d{flex:none;height:clamp(210px,38dvh,420px);min-height:0}
-#side{width:auto;height:200px}
-header,footer{padding:6px 10px}
-footer{position:sticky;bottom:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;z-index:20;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+/* Celular em retrato: tudo cabe na tela, sem rolagem da página.
+   Header, telão 16:9, arquibancada flexível, chat compacto e rodapé
+   de botões sempre visível (rolagem horizontal para as reações). */
+@media(max-width:760px) and (orientation:portrait){
+html,body{height:100%}
+body{height:100dvh;overflow:hidden}
+header{flex-wrap:nowrap;padding:6px 10px;gap:6px}
+header h1{font-size:16px;white-space:nowrap}
+#name{flex:1;min-width:0}
+#copy{white-space:nowrap}
+main{flex:1 1 auto;flex-direction:column;min-height:0;overflow:hidden;padding:6px;gap:6px}
+#col{flex:1 1 auto;min-height:0;gap:4px}
+#bar{font-size:14px;gap:6px}
+#bar button{padding:4px 8px;font-size:13px;white-space:nowrap}
+/* Sem container-type aqui: com altura automática ele colapsava o telão. */
+#tvw{flex:none;container-type:normal;width:100%}
+#tv{width:100%;height:auto;aspect-ratio:16/9;border-width:4px}
+#room3d{flex:1 1 auto;min-height:130px}
+#side{width:auto;flex:none;height:clamp(96px,19dvh,180px)}
+#chat{padding:8px;font-size:14px}
+#send{padding:6px}
+header,footer{padding-left:10px;padding-right:10px}
+footer{flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch;scrollbar-width:none}
+footer::-webkit-scrollbar{display:none}
 footer>*{flex:none}
+footer button{min-height:40px;padding:6px 10px}
+footer .sp{display:none}
 input{font-size:16px}
-#bar{flex-wrap:wrap;gap:6px}
+}
+/* Retrato bem baixo (teclado aberto, aparelho pequeno): telão menor
+   para chat e botões continuarem alcançáveis. */
+@media(max-width:760px) and (orientation:portrait) and (max-height:560px){
+#tv{width:min(100%,calc(40dvh*16/9));margin:0 auto}
+#room3d{min-height:90px}
+#side{height:84px}
+#bar{display:none}
+}
+/* Celular em paisagem / janela baixa e larga: lado a lado, como no
+   desktop, só que compacto. Nada de coluna estreita com rolagem. */
+@media(max-height:560px) and (min-width:561px){
+body{height:100dvh;overflow:hidden}
+header{padding:4px 10px;gap:6px}
+header h1{font-size:15px}
+main{flex:1 1 auto;flex-direction:row;min-height:0;overflow:hidden;padding:6px;gap:6px}
+#col{flex:1 1 auto;min-height:0;gap:4px}
+#bar{font-size:13px}
+#bar button{padding:3px 8px;font-size:12px}
+#tvw{flex:2.2 1 0;min-height:90px}
+#room3d{flex:1 1 0;min-height:80px}
+#side{width:min(250px,32vw);flex:none;min-height:0}
+#chat{padding:8px;font-size:13px}
+#send{padding:6px}
+footer{flex:none;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px;padding:5px 10px;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px));scrollbar-width:none}
+footer::-webkit-scrollbar{display:none}
+footer>*{flex:none}
+footer button{min-height:36px;padding:4px 9px;font-size:13px}
+footer .sp{display:none}
+input{font-size:16px}
+#name{font-size:14px}
 }
 #chatb{display:none}
 body.fp{overflow:hidden}
@@ -65,7 +110,7 @@ body.fp #cv{touch-action:none}
 body.fp footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#0a1220d9;overflow-x:auto;flex-wrap:nowrap;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
 body.fp #chatb{display:inline-block}
 body.fp #side{display:none}
-body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:64px;width:min(300px,80vw);height:240px;z-index:30}
+body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:calc(64px + env(safe-area-inset-bottom,0px));width:min(300px,86vw);height:min(240px,45dvh);z-index:30}
 </style>
 </head>
 <body>
