@@ -1,4 +1,4 @@
-# 🍻 Bar do MELO — versão multiplayer
+# 📺 TELA AÍ — versão multiplayer
 
 Bar virtual 3D no navegador, agora **com amigos na mesma sala de verdade**:
 todo mundo se vê na arquibancada, anda, senta, conversa no chat, reage

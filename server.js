@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Bar do MELO — servidor multiplayer.
+ * TELA AÍ — servidor multiplayer.
  *
  * Serve a página (public/index.html) e sincroniza as salas em tempo real
  * via WebSocket (biblioteca `ws`). Sem contas, sem login, sem banco de
@@ -307,5 +307,5 @@ const heartbeat = setInterval(() => {
 wss.on('close', () => clearInterval(heartbeat));
 
 server.listen(PORT, () => {
-  console.log(`Bar do MELO no ar em http://localhost:${PORT}`);
+  console.log(`TELA AÍ no ar em http://localhost:${PORT}`);
 });
