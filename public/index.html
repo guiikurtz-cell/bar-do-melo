@@ -124,7 +124,7 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:calc(64px + env(
 <aside id="side"><div id="chat"></div><form id="send"><input id="msg" placeholder="Diga algo…" autocomplete="off" maxlength="500"><button>Enviar</button></form></aside>
 </main>
 <footer>
-<button id="share">🖥️ Transmitir minha tela</button><button id="obs" title="Transmitir a câmera virtual do OBS (imagem e som só do jogo)">🎥 Transmitir pelo OBS</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
+<button id="share">🖥️ Transmitir minha tela</button><button id="obs" title="Transmitir a câmera virtual do OBS (imagem e som só do jogo)">🎥 Transmitir pelo OBS</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="voicemute" title="Mutar só as vozes das pessoas, sem afetar o som do telão">🔊 Vozes</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
 <span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button><button class="r" title="Aoooooooooooodeeeeeeeeee">📣</button>
 <span class="sp" id="room"></span>
 </footer>
@@ -390,6 +390,8 @@ applyScreen(screen,me.n);netSend({type:'screen',screen})};
  * cria voiceOut, mas continua recebendo voiceIn, ou seja, escuta todo mundo. */
 let ms=null,raf=0,lastSpeaking=false,micCtx=null,micStarting=false;
 const voiceOut=new Map(),voiceIn=new Map(),voiceAudio=new Map(),voiceIceQ=new Map();
+let voicesMuted=false;
+$('voicemute').onclick=()=>{voicesMuted=!voicesMuted;for(const a of voiceAudio.values())a.muted=voicesMuted;$('voicemute').textContent=voicesMuted?'🔇 Vozes mutadas':'🔊 Vozes';$('voicemute').classList.toggle('on',voicesMuted);say('',voicesMuted?'Vozes das pessoas mutadas para você. O som do telão continua normal.':'Vozes das pessoas liberadas.',1)};
 function voiceSend(to,data){netSend({type:'rtc',to,data})}
 function removeVoiceAudio(id){const a=voiceAudio.get(id);if(a){try{a.pause()}catch(e){}a.srcObject=null;a.remove();voiceAudio.delete(id)}}
 function closeVoicePc(id,dir){
@@ -414,7 +416,7 @@ const q=voiceIceQ.get(key)||[];voiceIceQ.delete(key);
 for(const c of q){try{await pc.addIceCandidate(c)}catch(e){}}}
 function attachVoiceAudio(id,stream){
 let a=voiceAudio.get(id);
-if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.style.display='none';document.body.appendChild(a);voiceAudio.set(id,a)}
+if(!a){a=document.createElement('audio');a.autoplay=true;a.playsInline=true;a.muted=voicesMuted;a.style.display='none';document.body.appendChild(a);voiceAudio.set(id,a)}
 if(a.srcObject!==stream)a.srcObject=stream;
 a.play().catch(()=>say('','O navegador bloqueou o áudio de um amigo. Clique em qualquer lugar da página para liberar o som.',1))}
 addEventListener('pointerdown',()=>{for(const a of voiceAudio.values())a.play().catch(()=>{})},true);
