@@ -10,37 +10,46 @@
 :root[data-theme="dark"]{--bg:#0a1220;--text:#eaf3ff}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 header,footer{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 12px}
-header{border-bottom:1px solid var(--line)}footer{border-top:1px solid var(--line)}
+header{border-bottom:1px solid var(--line);flex:none}footer{border-top:1px solid var(--line);flex:none;position:relative;z-index:5;background:var(--bg)}
 header h1{font-size:18px;margin:0 auto 0 0}
 input,button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
 button{cursor:pointer}button:hover{border-color:var(--acc)}button.on{background:var(--acc);border-color:var(--acc)}
-main{flex:1;display:flex;min-height:0;gap:8px;padding:8px}
+main{flex:1 1 auto;display:flex;min-height:0;overflow:hidden;gap:8px;padding:8px}
 #col{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;gap:6px}
-#bar{display:flex;align-items:center;justify-content:space-between;color:var(--acc);text-shadow:0 0 8px var(--acc);font-weight:700}
-#tvw{display:flex;justify-content:center}
-#tv{position:relative;aspect-ratio:16/9;height:clamp(240px,56vh,700px);max-width:100%;background:#000;border:6px solid var(--acc);border-radius:10px;box-shadow:0 0 50px #3aa0ff88;overflow:hidden}
+#bar{display:flex;align-items:center;justify-content:space-between;color:var(--acc);text-shadow:0 0 8px var(--acc);font-weight:700;flex:none}
+#tvw{display:flex;justify-content:center;align-items:center;flex:2.2 1 0;min-height:110px;min-width:0;container-type:size}
+#tv{position:relative;aspect-ratio:16/9;width:min(100%,1245px);height:min(56dvh,700px);max-height:100%;max-width:100%;background:#000;border:6px solid var(--acc);border-radius:10px;box-shadow:0 0 50px #3aa0ff88;overflow:hidden;flex:none}
+@supports (width:1cqw){#tv{width:min(100cqw,calc(100cqh*16/9),1245px);height:auto}}
 #tv video,#tv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:none}
 #idle{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:10px}
 #fx,#fz{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#room3d{flex:1;min-height:190px;position:relative;border-radius:14px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 0%,#12305c,#08111f 70%);overflow:hidden}
+#room3d{flex:1 1 0;min-height:110px;position:relative;border-radius:14px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 0%,#12305c,#08111f 70%);overflow:hidden}
 #cv{width:100%;height:100%;display:block;cursor:pointer;touch-action:manipulation}
 #side{width:290px;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;min-height:0}
 #chat{flex:1;overflow:auto;padding:10px;font-size:14px}
 #chat p{margin:0 0 6px}#chat b{color:var(--acc2)}#chat i{color:var(--mut)}
 #send{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}#send input{flex:1;min-width:0}
 .sp{margin-left:auto;color:var(--mut);font-size:12px}
+@media(max-height:720px){
+header,footer{padding:5px 10px;gap:6px}
+input,button{padding:4px 8px;font-size:14px}
+header h1{font-size:16px}
+main{padding:6px;gap:6px}
+#col{gap:4px}
+}
 @media(max-width:760px),(max-height:560px){
 html,body{height:auto;min-height:100%}
-body{min-height:100dvh}
+body{min-height:100dvh;height:auto;overflow:visible}
 main{flex:none;flex-direction:column}
 #col{flex:none}
-#tv{height:auto;width:min(100%,calc(55dvh*1.7778))}
-#room3d{flex:none;height:clamp(260px,42dvh,420px)}
+#tvw{flex:none}
+#tv{height:auto;width:min(100%,calc(48dvh*1.7778))}
+#room3d{flex:none;height:clamp(210px,38dvh,420px);min-height:0}
 #side{width:auto;height:200px}
 header,footer{padding:6px 10px}
-footer{position:sticky;bottom:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;z-index:5;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+footer{position:sticky;bottom:0;background:var(--bg);flex-wrap:nowrap;overflow-x:auto;z-index:20;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
 footer>*{flex:none}
 input{font-size:16px}
 #bar{flex-wrap:wrap;gap:6px}
