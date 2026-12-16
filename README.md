@@ -20,10 +20,16 @@ todo mundo se vê na arquibancada, anda, senta, conversa no chat, reage
 
 ## Limites que você precisa saber
 
-- **Microfone:** nesta versão o microfone **não transmite a voz**. Ele só
-  acende o anel verde no seu boneco quando você fala, para os amigos
-  saberem que você está falando (a conversa de voz continua sendo pelo
-  WhatsApp/Discord de vocês, se quiserem).
+- **Microfone:** o botão **🎤 Microfone** transmite a voz de verdade para
+  todo mundo da sala (WebRTC direto entre os navegadores), com
+  cancelamento de eco e redução de ruído. Quem está com o microfone
+  desligado continua escutando quem ligou. O anel verde no boneco mostra
+  quem está falando.
+- **Som da tela:** por padrão a transmissão de tela vai **sem som** (para
+  não capturar o Discord nem o som do sistema sem querer). Ligando o
+  botão **🔊 Som da tela** antes de transmitir, o navegador tenta pegar
+  só o áudio da aba/janela compartilhada — para o som do jogo, compartilhe
+  a **aba** dele e marque "Compartilhar áudio da aba".
 - **Transmissão de tela (WebRTC sem TURN):** a conexão é direta entre os
   navegadores, usando só um servidor STUN público do Google. Na maioria
   das redes de casa funciona; em algumas redes (NAT simétrico, Wi-Fi de
