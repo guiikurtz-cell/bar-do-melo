@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bar do MELO</title>
+<title>TELA AÍ</title>
 <style>
 :root{--bg:#0a1220;--panel:#101d33;--line:#23406b;--text:#eaf3ff;--mut:#8fb0d6;--acc:#3aa0ff;--acc2:#ffb347;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1220;--text:#eaf3ff}}
@@ -114,10 +114,10 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:calc(64px + env(
 </style>
 </head>
 <body>
-<header><h1>🍻 Bar do MELO</h1><input id="name" value="Você" maxlength="14" size="9" aria-label="Seu nome"><button id="copy">🔗 Convidar amigos</button></header>
+<header><h1>📺 TELA AÍ</h1><input id="name" value="Você" maxlength="14" size="9" aria-label="Seu nome"><button id="copy">🔗 Convidar amigos</button></header>
 <main>
 <div id="col">
-<div id="bar"><span>⚽ BAR DO MELO</span><button id="fxb" class="on">🎆 Foguetes: ligado</button></div>
+<div id="bar"><span>📺 TELA AÍ</span><button id="fxb" class="on">🎆 Foguetes: ligado</button></div>
 <div id="tvw"><div id="tv"><div id="idle">Telão desligado.<br>Quem estiver na sala pode transmitir a tela ou colar um link.</div><video id="vid" autoplay playsinline controls></video><iframe id="frm" allow="autoplay; fullscreen"></iframe><canvas id="fx"></canvas><canvas id="fz"></canvas></div></div>
 <div id="room3d"><canvas id="cv"></canvas></div>
 </div>
@@ -468,7 +468,7 @@ $('mic').onclick=async()=>{
 const b=$('mic');
 if(ms){micOff(true);return}
 if(micStarting)return;
-if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){say('','Microfone não disponível aqui. Abra o Bar do MELO em um endereço seguro (https) e tente de novo.',1);return}
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){say('','Microfone não disponível aqui. Abra o TELA AÍ em um endereço seguro (https) e tente de novo.',1);return}
 micStarting=true;
 try{
 ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
@@ -629,7 +629,7 @@ case 'welcome':{
 myId=m.id;sharerId=m.sharerId||null;
 for(const state of m.peers)addPeer(state);
 roomLabel(peers.size+1);
-say('',peers.size===0?'Bem-vindo ao bar! Clique no chão para andar e num assento da arquibancada para sentar. Por enquanto só você está na sala — copie o link e mande para os amigos.':'Bem-vindo ao bar! Você entrou numa sala com '+(peers.size+1)+' pessoas. Clique no chão para andar e num assento para sentar.',1);
+say('',peers.size===0?'Bem-vindo ao TELA AÍ! Clique no chão para andar e num assento da arquibancada para sentar. Por enquanto só você está na sala — copie o link e mande para os amigos.':'Bem-vindo ao TELA AÍ! Você entrou numa sala com '+(peers.size+1)+' pessoas. Clique no chão para andar e num assento para sentar.',1);
 if(m.screen)applyScreen(m.screen,m.screen.byName);
 if(sharerId&&sharerId!==myId)say('','Alguém já está transmitindo a tela para a sala.',1);
 if(localStream){sharerId=myId;netSend({type:'share-start'});for(const id of peers.keys())offerTo(id)}
