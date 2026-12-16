@@ -70,7 +70,7 @@ body.fp.chat #side{display:flex;position:fixed;right:8px;bottom:64px;width:min(3
 <aside id="side"><div id="chat"></div><form id="send"><input id="msg" placeholder="Diga algo…" autocomplete="off" maxlength="500"><button>Enviar</button></form></aside>
 </main>
 <footer>
-<button id="share">🖥️ Transmitir minha tela</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
+<button id="share">🖥️ Transmitir minha tela</button><button id="obs" title="Transmitir a câmera virtual do OBS (imagem e som só do jogo)">🎥 Transmitir pelo OBS</button><button id="linkbtn">🔗 Colocar link</button><button id="mic">🎤 Microfone</button><button id="sit">🪑 Sentar</button><button id="fpv">👁️ Visão do boneco</button><button id="chatb">💬 Chat</button>
 <span>Reagir:</span><button class="r">⚽</button><button class="r">🎉</button><button class="r">😱</button><button class="r">👏</button><button class="r">😂</button><button class="r">🚀</button><button class="r">🍺</button><button class="r">🎙️</button><button class="r" title="Aoooooooooooodeeeeeeeeee">📣</button>
 <span class="sp" id="room"></span>
 </footer>
@@ -249,6 +249,61 @@ startLocalShare(s);
 s.getVideoTracks()[0].onended=()=>{stopLocalShare(true);tv();say('','A transmissão terminou.',1)};
 say('','Você começou a transmitir a tela para a sala.',1);
 }catch(e){say('','Não foi possível compartilhar a tela aqui. Tente abrir a página em uma aba própria.',1)}};
+/* ---------- Transmissão pelo OBS (câmera virtual + cabo de áudio) ----------
+ * O OBS monta a cena (janela do jogo + só o áudio do jogo, sem Discord) e
+ * expõe isso como uma "câmera" (OBS Virtual Camera) e, com um cabo virtual
+ * (ex.: VB-CABLE), como um "microfone". Aqui a gente só captura esses
+ * dispositivos com getUserMedia e joga no mesmo caminho do telão. */
+let obsStarting=false;
+function pickDevice(list,patterns,title,allowNone){
+for(const re of patterns){const d=list.find(x=>re.test(x.label||''));if(d)return d}
+if(!list.length)return null;
+const lines=list.map((d,i)=>(i+1)+' - '+(d.label||('Dispositivo '+(i+1))));
+const head=allowNone?title+'\n0 - Sem áudio\n':title+'\n';
+const ans=prompt(head+lines.join('\n')+'\n\nDigite o número'+(allowNone?' (cancele para transmitir sem áudio)':' (cancele para não transmitir)')+':');
+if(ans===null)return allowNone?null:undefined;
+const n=parseInt(ans,10);
+if(allowNone&&n===0)return null;
+if(!(n>=1&&n<=list.length))return undefined;
+return list[n-1]}
+$('obs').onclick=async()=>{
+if(localStream){stopLocalShare(true);tv();say('','Você parou de transmitir.',1);return}
+if(obsStarting)return;
+if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&navigator.mediaDevices.enumerateDevices)){say('','Este navegador não permite capturar a câmera virtual do OBS aqui. Tente no computador, pelo Chrome ou Edge.',1);return}
+obsStarting=true;
+try{
+// Permissão temporária só para o navegador liberar os NOMES dos dispositivos.
+try{const t=await navigator.mediaDevices.getUserMedia({video:true,audio:true});t.getTracks().forEach(x=>x.stop())}
+catch(e){
+if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){say('','Permissão de câmera/microfone negada. Libere o acesso no cadeado da barra de endereço e tente de novo.',1);return}
+try{const t=await navigator.mediaDevices.getUserMedia({video:true});t.getTracks().forEach(x=>x.stop())}catch(e2){}}
+const devs=await navigator.mediaDevices.enumerateDevices();
+const cams=devs.filter(d=>d.kind==='videoinput'&&d.deviceId);
+const mics=devs.filter(d=>d.kind==='audioinput'&&d.deviceId);
+if(!cams.length){say('','Nenhuma câmera encontrada. No OBS, clique em "Iniciar Câmera Virtual" e tente de novo.',1);return}
+const cam=pickDevice(cams,[/obs/i],'Qual câmera você quer transmitir?\n(Se a "OBS Virtual Camera" não estiver na lista, inicie a Câmera Virtual no OBS e cancele para tentar de novo.)',false);
+if(cam===undefined){say('','Transmissão pelo OBS cancelada.',1);return}
+if(!cam){say('','Nenhuma câmera escolhida. No OBS, clique em "Iniciar Câmera Virtual" e tente de novo.',1);return}
+const aud=mics.length?pickDevice(mics,[/cable/i,/voicemeeter/i,/virtual/i,/obs/i],'Qual entrada de áudio vai junto?\n(Para o som só do jogo, escolha o cabo virtual, ex.: "CABLE Output".)',true):null;
+if(aud===undefined){say('','Opção de áudio inválida, transmissão pelo OBS cancelada.',1);return}
+let s;
+try{
+s=await navigator.mediaDevices.getUserMedia({
+video:{deviceId:{exact:cam.deviceId},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60,max:60}},
+audio:aud?{deviceId:{exact:aud.deviceId},echoCancellation:false,noiseSuppression:false,autoGainControl:false}:false});
+}catch(e){
+if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))say('','Permissão de câmera/microfone negada. Libere o acesso no cadeado da barra de endereço e tente de novo.',1);
+else if(e&&e.name==='NotReadableError')say('','O dispositivo está ocupado por outro programa. Feche o que estiver usando a câmera virtual e tente de novo.',1);
+else if(e&&(e.name==='NotFoundError'||e.name==='OverconstrainedError'))say('','Dispositivo não encontrado. No OBS, clique em "Iniciar Câmera Virtual" e tente de novo.',1);
+else say('','Não foi possível capturar o OBS aqui. Confira se a Câmera Virtual está iniciada no OBS e tente de novo.',1);
+return}
+if(s.getVideoTracks()[0])s.getVideoTracks()[0].contentHint='motion';
+tv();tv('v');vid.srcObject=s;vid.muted=true;
+startLocalShare(s);
+if(s.getVideoTracks()[0])s.getVideoTracks()[0].onended=()=>{stopLocalShare(true);tv();say('','A transmissão pelo OBS terminou.',1)};
+say('','Você começou a transmitir pelo OBS. Câmera: '+(cam.label||'escolhida')+' · Áudio: '+(aud?(aud.label||'escolhido'):'sem áudio')+'.',1);
+}catch(e){say('','Não foi possível transmitir pelo OBS aqui. Confira se a Câmera Virtual está iniciada no OBS e tente de novo.',1)}
+finally{obsStarting=false}};
 $('linkbtn').onclick=()=>{const u=prompt('Cole o link do jogo (YouTube ou vídeo direto .mp4/.m3u8):');if(!u)return;const m=u.match(/(?:v=|youtu\.be\/|embed\/|live\/)([\w-]{11})/);
 if(localStream)stopLocalShare(true);
 vid.muted=false;
@@ -396,12 +451,12 @@ if(!localStream&&vid.srcObject){vid.srcObject=null}}
 function stopLocalShare(announce){
 if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
 for(const id of [...pcs.keys()])closePc(id);
-vid.muted=false;$('share').textContent='🖥️ Transmitir minha tela';
+vid.muted=false;$('share').textContent='🖥️ Transmitir minha tela';$('obs').textContent='🎥 Transmitir pelo OBS';
 if(sharerId===myId)sharerId=null;
 if(announce)netSend({type:'share-stop'})}
 function startLocalShare(stream){
 localStream=stream;sharerId=myId;remoteSharerId=null;
-$('share').textContent='⏹️ Parar transmissão';
+$('share').textContent='⏹️ Parar transmissão';$('obs').textContent='⏹️ Parar transmissão';
 netSend({type:'share-start'});
 for(const id of peers.keys())offerTo(id)}
 function newPc(id){
